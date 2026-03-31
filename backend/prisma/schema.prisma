@@ -1,0 +1,782 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  VETERAN
+  EMPLOYER
+  BOARD_MEMBER
+  ADMIN
+}
+
+enum Organisation {
+  ARMY
+  NAVY
+  AIR_FORCE
+  CRPF
+  CISF
+  BSF
+  ITBP
+  SSB
+  NSG
+  NDRF
+  RPF
+  COAST_GUARD
+  STATE_POLICE
+  INTELLIGENCE_BUREAU
+  RAW
+  ASSAM_RIFLES
+  CAPF
+  MES
+  OTHER
+}
+
+enum RankCategory {
+  Officer
+  JCO
+  OR
+}
+
+enum SkillCategory {
+  COMBAT_SECURITY
+  LOGISTICS_SUPPLY_CHAIN
+  MEDICAL_PARAMEDIC
+  CULINARY
+  DRIVERS_TRANSPORT
+  ENGINEERING_TECHNICAL
+  ADMINISTRATION
+  IT_CYBER
+  TRAINING_EDUCATION
+  INTELLIGENCE_ANALYSIS
+  DISASTER_MANAGEMENT
+  AVIATION_SUPPORT
+  CONSTRUCTION_ENGINEERING
+  OTHER
+}
+
+enum ProficiencyLevel {
+  Basic
+  Intermediate
+  Advanced
+  Expert
+}
+
+enum DocType {
+  Discharge
+  PPO
+  Identity
+  Certificate
+  Other
+}
+
+enum BadgeType {
+  VeteranFriendly
+  TopHirer
+  Certified
+}
+
+enum JobType {
+  FullTime
+  PartTime
+  Contract
+  Freelance
+}
+
+enum SalaryType {
+  Monthly
+  Annual
+  Contract
+}
+
+enum ApplicationStatus {
+  Applied
+  Reviewed
+  Shortlisted
+  Interview
+  Offered
+  Rejected
+  Withdrawn
+}
+
+enum BoardRole {
+  Patron
+  Chairman
+  Trustee
+  Advisor
+  WelfareOfficer
+}
+
+enum WelfareOrgType {
+  WelfareBoard
+  NGO
+  Government
+  PSU
+  Corporate
+}
+
+enum ConnectionStatus {
+  Pending
+  Accepted
+  Rejected
+  Blocked
+}
+
+enum PostType {
+  Update
+  Achievement
+  Opportunity
+  Story
+  Announcement
+}
+
+enum PostVisibility {
+  Public
+  VeteransOnly
+  Connections
+}
+
+// ─── CORE USERS ──────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  phone        String?   @unique
+  passwordHash String
+  role         UserRole  @default(VETERAN)
+  isVerified   Boolean   @default(false)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  refreshTokens      RefreshToken[]
+  veteranProfile     VeteranProfile?
+  employerProfile    EmployerProfile?
+  boardMember        BoardMember?
+  sentConnections    Connection[]        @relation("ConnectionRequester")
+  receivedConnections Connection[]       @relation("ConnectionReceiver")
+  sentMessages       Message[]           @relation("MessageSender")
+  receivedMessages   Message[]           @relation("MessageReceiver")
+  thread1            ConversationThread[] @relation("Thread1")
+  thread2            ConversationThread[] @relation("Thread2")
+  posts              Post[]
+  postLikes          PostLike[]
+  postComments       PostComment[]
+  notifications      Notification[]
+  activityLogs       ActivityLog[]
+  profileViewsGiven  ProfileViewLog[]    @relation("ViewerUser")
+
+  @@index([email])
+  @@index([role])
+  @@index([isActive])
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique
+  expiresAt  DateTime
+  deviceInfo String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+// ─── VETERAN PROFILES ────────────────────────────────────────────────────────
+
+model VeteranProfile {
+  id                    String       @id @default(cuid())
+  userId                String       @unique
+  serviceNumber         String?
+  fullName              String
+  rank                  String
+  rankCategory          RankCategory
+  organisation          Organisation
+  dateOfRetirement      DateTime?
+  yearsOfService        Int?
+  district              String?
+  state                 String?
+  profilePhotoUrl       String?
+  coverPhotoUrl         String?
+  bio                   String?      @db.Text
+  linkedinUrl           String?
+  isProfileComplete     Boolean      @default(false)
+  isVerifiedByBoard     Boolean      @default(false)
+  verifiedByBoardMemberId String?
+  profileViews          Int          @default(0)
+  openToWork            Boolean      @default(true)
+  availableFrom         DateTime?
+  expectedSalaryMin     Int?
+  expectedSalaryMax     Int?
+  currentCity           String?
+  age                   Int?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  deletedAt             DateTime?
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy        BoardMember?       @relation("VerifiedVeterans", fields: [verifiedByBoardMemberId], references: [id])
+  serviceRecords    VeteranServiceRecord[]
+  skills            VeteranSkill[]
+  awards            VeteranAward[]
+  documents         VeteranDocument[]
+  education         VeteranEducation[]
+  courses           VeteranCourse[]
+  preferences       VeteranPreference?
+  applications      JobApplication[]
+  savedJobs         SavedJob[]
+  successStories    SuccessStory[]
+  endorsements      BoardEndorsement[]
+  profileViewLogs   ProfileViewLog[]   @relation("ViewedVeteran")
+
+  @@index([organisation])
+  @@index([rankCategory])
+  @@index([openToWork])
+  @@index([state])
+  @@index([isVerifiedByBoard])
+  @@map("veteran_profiles")
+}
+
+model VeteranServiceRecord {
+  id              String   @id @default(cuid())
+  veteranId       String
+  organisation    Organisation
+  unit            String?
+  postingLocation String?
+  fromDate        DateTime
+  toDate          DateTime?
+  roleTitle       String
+  highlights      String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@map("veteran_service_records")
+}
+
+model VeteranSkill {
+  id               String           @id @default(cuid())
+  veteranId        String
+  skillName        String
+  skillCategory    SkillCategory
+  proficiencyLevel ProficiencyLevel @default(Intermediate)
+  yearsExp         Int?
+  isVerified       Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@index([skillCategory])
+  @@map("veteran_skills")
+}
+
+model VeteranAward {
+  id          String   @id @default(cuid())
+  veteranId   String
+  awardName   String
+  awardedBy   String?
+  year        Int?
+  description String?  @db.Text
+  documentUrl String?
+  createdAt   DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@map("veteran_awards")
+}
+
+model VeteranDocument {
+  id          String   @id @default(cuid())
+  veteranId   String
+  docType     DocType
+  docUrl      String
+  fileName    String?
+  verifiedAt  DateTime?
+  uploadedAt  DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@map("veteran_documents")
+}
+
+model VeteranEducation {
+  id           String   @id @default(cuid())
+  veteranId    String
+  degree       String
+  institution  String
+  fieldOfStudy String?
+  fromYear     Int?
+  toYear       Int?
+  createdAt    DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@map("veteran_education")
+}
+
+model VeteranCourse {
+  id             String   @id @default(cuid())
+  veteranId      String
+  courseName     String
+  institution    String?
+  completedYear  Int?
+  certificateUrl String?
+  createdAt      DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([veteranId])
+  @@map("veteran_courses")
+}
+
+model VeteranPreference {
+  id                   String   @id @default(cuid())
+  veteranId            String   @unique
+  preferredJobTypes    String[]
+  preferredLocations   String[]
+  preferredSectors     String[]
+  willingToRelocate    Boolean  @default(false)
+  willingForNightShift Boolean  @default(false)
+  willingForField      Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@map("veteran_preferences")
+}
+
+// ─── EMPLOYER PROFILES ───────────────────────────────────────────────────────
+
+model EmployerProfile {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  companyName            String
+  industry               String?
+  companySize            String?
+  website                String?
+  logoUrl                String?
+  description            String?  @db.Text
+  isVerified             Boolean  @default(false)
+  gstNumber              String?
+  cinNumber              String?
+  contactPersonName      String?
+  contactPersonDesignation String?
+  city                   String?
+  state                  String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  deletedAt              DateTime?
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badges       EmployerBadge[]
+  jobListings  JobListing[]
+
+  @@index([isVerified])
+  @@index([industry])
+  @@map("employer_profiles")
+}
+
+model EmployerBadge {
+  id              String    @id @default(cuid())
+  employerId      String
+  badgeType       BadgeType
+  awardedAt       DateTime  @default(now())
+  awardedByAdminId String?
+
+  employer EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
+
+  @@map("employer_badges")
+}
+
+// ─── JOB BOARD ───────────────────────────────────────────────────────────────
+
+model JobListing {
+  id                      String    @id @default(cuid())
+  employerId              String
+  title                   String
+  description             String    @db.Text
+  requirements            String?   @db.Text
+  skillsRequired          String[]
+  jobCategory             SkillCategory?
+  location                String
+  salaryMin               Int?
+  salaryMax               Int?
+  salaryType              SalaryType @default(Monthly)
+  jobType                 JobType    @default(FullTime)
+  preferredOrganisations  String[]
+  preferredRankCategories String[]
+  minYearsService         Int?
+  maxAgeYears             Int?
+  isActive                Boolean    @default(true)
+  isFeatured              Boolean    @default(false)
+  isApproved              Boolean    @default(false)
+  expiresAt               DateTime?
+  viewCount               Int        @default(0)
+  applicationCount        Int        @default(0)
+  postedAt                DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+  deletedAt               DateTime?
+
+  employer     EmployerProfile  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+  savedBy      SavedJob[]
+
+  @@index([employerId])
+  @@index([isActive, isApproved])
+  @@index([jobCategory])
+  @@index([location])
+  @@index([postedAt])
+  @@map("job_listings")
+}
+
+model JobApplication {
+  id               String            @id @default(cuid())
+  jobId            String
+  veteranId        String
+  coverLetter      String?           @db.Text
+  resumeUrl        String?
+  status           ApplicationStatus @default(Applied)
+  appliedAt        DateTime          @default(now())
+  lastStatusUpdate DateTime          @default(now())
+  employerNotes    String?           @db.Text
+  interviewDate    DateTime?
+
+  job     JobListing     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, veteranId])
+  @@index([jobId])
+  @@index([veteranId])
+  @@index([status])
+  @@map("job_applications")
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  veteranId String
+  jobId     String
+  savedAt   DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+  job     JobListing     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([veteranId, jobId])
+  @@map("saved_jobs")
+}
+
+// ─── BOARD MEMBERS ───────────────────────────────────────────────────────────
+
+model BoardMember {
+  id                     String    @id @default(cuid())
+  userId                 String?   @unique
+  name                   String
+  designation            String
+  formerRank             String?
+  formerOrganisation     Organisation?
+  retirementYear         Int?
+  photoUrl               String?
+  bio                    String?   @db.Text
+  linkedinUrl            String?
+  isActive               Boolean   @default(true)
+  boardRole              BoardRole @default(Advisor)
+  organisationRepresented String?
+  joinedBoardAt          DateTime  @default(now())
+  isPublic               Boolean   @default(true)
+  displayOrder           Int       @default(99)
+  quote                  String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user              User?              @relation(fields: [userId], references: [id])
+  endorsements      BoardEndorsement[]
+  verifiedVeterans  VeteranProfile[]   @relation("VerifiedVeterans")
+
+  @@map("board_members")
+}
+
+model BoardEndorsement {
+  id             String   @id @default(cuid())
+  boardMemberId  String
+  veteranId      String
+  endorsedSkills String[]
+  note           String?  @db.Text
+  endorsedAt     DateTime @default(now())
+
+  boardMember BoardMember    @relation(fields: [boardMemberId], references: [id], onDelete: Cascade)
+  veteran     VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@unique([boardMemberId, veteranId])
+  @@map("board_endorsements")
+}
+
+// ─── WELFARE ORGANISATIONS ───────────────────────────────────────────────────
+
+model WelfareOrganisation {
+  id                  String         @id @default(cuid())
+  name                String
+  type                WelfareOrgType
+  parentOrganisation  String?
+  contactEmail        String?
+  contactPhone        String?
+  website             String?
+  logoUrl             String?
+  description         String?        @db.Text
+  isPartner           Boolean        @default(false)
+  partnerSince        DateTime?
+  veteranCountApprox  Int?
+  dataShareAgreement  Boolean        @default(false)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  deletedAt           DateTime?
+
+  contacts OrganisationContact[]
+
+  @@map("welfare_organisations")
+}
+
+model OrganisationContact {
+  id          String   @id @default(cuid())
+  orgId       String
+  name        String
+  designation String?
+  email       String?
+  phone       String?
+  isPrimary   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  organisation WelfareOrganisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("organisation_contacts")
+}
+
+// ─── NETWORKING ──────────────────────────────────────────────────────────────
+
+model Connection {
+  id          String           @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      ConnectionStatus @default(Pending)
+  requestedAt DateTime         @default(now())
+  acceptedAt  DateTime?
+
+  requester User @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("ConnectionReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+  @@index([requesterId])
+  @@index([receiverId])
+  @@map("connections")
+}
+
+model Message {
+  id                String   @id @default(cuid())
+  senderId          String
+  receiverId        String
+  threadId          String
+  content           String   @db.Text
+  isRead            Boolean  @default(false)
+  sentAt            DateTime @default(now())
+  deletedBySender   Boolean  @default(false)
+  deletedByReceiver Boolean  @default(false)
+
+  sender   User               @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User               @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  thread   ConversationThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@map("messages")
+}
+
+model ConversationThread {
+  id                  String   @id @default(cuid())
+  participant1Id      String
+  participant2Id      String
+  lastMessageAt       DateTime @default(now())
+  lastMessageSnippet  String?
+  unreadCount1        Int      @default(0)
+  unreadCount2        Int      @default(0)
+
+  participant1 User      @relation("Thread1", fields: [participant1Id], references: [id], onDelete: Cascade)
+  participant2 User      @relation("Thread2", fields: [participant2Id], references: [id], onDelete: Cascade)
+  messages     Message[]
+
+  @@unique([participant1Id, participant2Id])
+  @@index([participant1Id])
+  @@index([participant2Id])
+  @@map("conversation_threads")
+}
+
+// ─── CONTENT & COMMUNITY ─────────────────────────────────────────────────────
+
+model Post {
+  id            String         @id @default(cuid())
+  authorId      String
+  content       String         @db.Text
+  mediaUrls     String[]
+  postType      PostType       @default(Update)
+  visibility    PostVisibility @default(Public)
+  likesCount    Int            @default(0)
+  commentsCount Int            @default(0)
+  isApproved    Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+
+  author   User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes    PostLike[]
+  comments PostComment[]
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([postType])
+  @@map("posts")
+}
+
+model PostLike {
+  id      String   @id @default(cuid())
+  postId  String
+  userId  String
+  likedAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("post_likes")
+}
+
+model PostComment {
+  id              String   @id @default(cuid())
+  postId          String
+  userId          String
+  content         String   @db.Text
+  parentCommentId String?
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  post          Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentComment PostComment? @relation("CommentReplies", fields: [parentCommentId], references: [id])
+  replies       PostComment[] @relation("CommentReplies")
+
+  @@index([postId])
+  @@map("post_comments")
+}
+
+model SuccessStory {
+  id              String   @id @default(cuid())
+  veteranId       String
+  headline        String
+  story           String   @db.Text
+  companyPlacedAt String?
+  roleTitle       String?
+  salaryRange     String?
+  photoUrl        String?
+  isApproved      Boolean  @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  veteran VeteranProfile @relation(fields: [veteranId], references: [id], onDelete: Cascade)
+
+  @@index([isApproved])
+  @@map("success_stories")
+}
+
+// ─── ANALYTICS & ADMIN ───────────────────────────────────────────────────────
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  timestamp DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@map("activity_logs")
+}
+
+model ProfileViewLog {
+  id                String   @id @default(cuid())
+  viewedVeteranId   String
+  viewedByUserId    String?
+  viewedByEmployerId String?
+  timestamp         DateTime @default(now())
+
+  viewedVeteran VeteranProfile @relation("ViewedVeteran", fields: [viewedVeteranId], references: [id], onDelete: Cascade)
+  viewedByUser  User?          @relation("ViewerUser", fields: [viewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([viewedVeteranId])
+  @@index([timestamp])
+  @@map("profile_view_logs")
+}
+
+model PlatformStatsSnapshot {
+  id                String   @id @default(cuid())
+  date              DateTime @unique
+  totalVeterans     Int      @default(0)
+  totalEmployers    Int      @default(0)
+  totalJobsActive   Int      @default(0)
+  totalApplications Int      @default(0)
+  totalPlacements   Int      @default(0)
+  totalBoardMembers Int      @default(0)
+
+  @@map("platform_stats_snapshots")
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model EmailLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  templateName String
+  toEmail      String
+  sentAt       DateTime @default(now())
+  status       String   @default("sent")
+  errorMessage String?
+
+  @@index([userId])
+  @@map("email_logs")
+}

@@ -1,0 +1,162 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 25% 97%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 93 47% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 36 86% 41%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 40 20% 94%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 217 47% 20%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 93 47% 22%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 40 20% 94%;
+    --card: 222 47% 10%;
+    --card-foreground: 40 20% 94%;
+    --popover: 222 47% 10%;
+    --popover-foreground: 40 20% 94%;
+    --primary: 93 47% 35%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 36 86% 50%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 217 30% 18%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 47% 30%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 30% 18%;
+    --input: 217 30% 18%;
+    --ring: 93 47% 35%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  h1, h2, h3 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  /* Military-style divider */
+  .military-divider {
+    @apply relative flex items-center gap-4;
+  }
+  .military-divider::before,
+  .military-divider::after {
+    content: '';
+    @apply flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent;
+  }
+
+  /* Rank badge variants */
+  .rank-badge-or {
+    @apply bg-slate-100 text-slate-700 border border-slate-200;
+  }
+  .rank-badge-jco {
+    @apply bg-violet-100 text-violet-800 border border-violet-200;
+  }
+  .rank-badge-officer {
+    @apply bg-saffron-50 text-saffron-700 border border-saffron-200;
+  }
+  .rank-badge-senior-officer {
+    @apply bg-olive-50 text-olive-800 border border-olive-200;
+  }
+
+  /* VREF verified badge */
+  .vref-verified {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-saffron-50 text-saffron-700 border border-saffron-200;
+  }
+
+  /* Open to work banner */
+  .open-to-work-ring {
+    @apply ring-4 ring-green-500 ring-offset-2;
+  }
+
+  /* Service timeline */
+  .service-timeline {
+    @apply relative pl-8 border-l-2 border-olive-200;
+  }
+  .service-timeline-dot {
+    @apply absolute -left-2.5 w-4 h-4 rounded-full bg-olive-600 border-2 border-white shadow;
+  }
+
+  /* Stat card */
+  .stat-card {
+    @apply bg-white rounded-xl p-6 border border-border shadow-card hover:shadow-card-hover transition-shadow;
+  }
+
+  /* Profile card */
+  .profile-card {
+    @apply bg-white rounded-xl border border-border shadow-card overflow-hidden hover:shadow-card-hover transition-all duration-300 hover:-translate-y-0.5;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-olive-800 via-saffron-600 to-navy-900 bg-clip-text text-transparent;
+  }
+
+  /* Shimmer loading effect */
+  .shimmer {
+    @apply relative overflow-hidden bg-muted;
+  }
+  .shimmer::after {
+    @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent;
+    content: '';
+    animation: shimmer 1.5s infinite;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/40;
+}

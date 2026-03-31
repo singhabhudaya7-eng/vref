@@ -1,0 +1,34 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env files (VERY IMPORTANT)
+.env
+.env.*
+
+# Build outputs
+dist/
+build/
+.cache/
+.next/
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Docker
+*.pid
+
+# Prisma (optional - keep schema but not generated stuff)
+backend/node_modules/
+frontend/node_modules/
